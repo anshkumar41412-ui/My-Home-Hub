@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Admin Dashboard | MyHomeHub{% endblock %}
+{% block content %}
+<section class="section">
+  <p class="eyebrow">ADMIN CONTROL CENTER</p>
+  <h1>Administrator Dashboard</h1>
+
+  <div class="stats">
+    <div class="stat"><b>{{ total }}</b>Total properties</div>
+    <div class="stat"><b>{{ pending_purchases }}</b>Pending purchase requests</div>
+    <div class="stat"><b>{{ pending }}</b>Pending listings</div>
+    <div class="stat"><b>{{ users }}</b>Registered users</div>
+    <div class="stat"><b>{{ available_total }}</b>Available properties</div>
+    <div class="stat"><b>{{ sold_total }}</b>Sold properties</div>
+  </div>
+
+
+  <div class="panel">
+    <h2>User Management</h2>
+    <p class="muted">Account details and activity only. Passwords are securely hashed and are never displayed.</p>
+    <div class="table-wrap"><table>
+      <tr><th>User ID</th><th>Username</th><th>Full Name</th><th>Email</th><th>Registered</th><th>Last Login</th><th>Status</th><th>Manage</th></tr>
+      {% for account in user_list %}
+      <tr><td>{{ account.id }}</td><td>{{ account.username }}</td><td>{{ account.get_full_name|default:'—' }}</td><td>{{ account.email|default:'—' }}</td><td>{{ account.date_joined|date:'d M Y, H:i' }}</td><td>{{ account.last_login|date:'d M Y, H:i'|default:'Never' }}</td><td>{% if account.is_active %}Active{% else %}Inactive{% endif %}</td><td><a class="btn outline-btn" style="padding:6px 10px;font-size:12px" href="/admin/auth/user/{{ account.id }}/change/">Manage / Reset Password</a></td></tr>
+      {% empty %}<tr><td colspan="8">No users registered yet.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <div class="panel">
+    <h2>Recent Login Activity</h2>
+    <div class="table-wrap"><table><tr><th>User</th><th>Email</th><th>Login Date &amp; Time</th></tr>
+    {% for activity in login_activities %}<tr><td>{{ activity.user.username }}</td><td>{{ activity.user.email|default:'—' }}</td><td>{{ activity.logged_in_at|date:'d M Y, h:i A' }}</td></tr>
+    {% empty %}<tr><td colspan="3">No login activity recorded yet.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+
+  <!-- Purchase Requests Management -->
+  <div class="panel">
+    <h2>Purchase Requests Management</h2>
+    <div class="table-wrap">
+      <table>
+        <tr>
+          <th>Property</th>
+          <th>Buyer</th>
+          <th>Offer Price</th>
+          <th>Contact &amp; Message</th>
+          <th>Request Status</th>
+          <th>Property Status</th>
+          <th>Action</th>
+        </tr>
+        {% for req in purchase_requests %}
+          <tr>
+            <td><a href="/properties/{{ req.property.id }}/" style="font-weight:700;color:var(--blue)">{{ req.property.title }}</a></td>
+            <td>{{ req.buyer.first_name|default:req.buyer.username }}<br><small class="muted">{{ req.buyer.email }}</small></td>
+            <td>₹{{ req.offer_price|floatformat:0|intcomma }}</td>
+            <td>{{ req.phone }}<br><small class="muted">{{ req.message|truncatechars:50 }}</small></td>
+            <td><span class="status-pill status-{{ req.status|lower }}">{{ req.status }}</span></td>
+            <td><span class="status-pill {% if req.property.status == 'Sold' %}status-rejected{% else %}status-accepted{% endif %}">{{ req.property.status }}</span></td>
+            <td>
+              {% if req.status == 'Pending' %}
+                <form method="post" action="/purchase-requests/{{ req.id }}/action/" style="display:flex;gap:6px;flex-wrap:wrap">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="/administrator/">
+                  <button name="action" value="accept" class="btn primary" style="padding:6px 10px;font-size:12px">Accept</button>
+                  <button name="action" value="reject" class="btn danger-btn" style="padding:6px 10px;font-size:12px">Reject</button>
+                </form>
+              {% elif req.status == 'Accepted' and req.property.status != 'Sold' %}
+                <form method="post" action="/purchase-requests/{{ req.id }}/action/">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="/administrator/">
+                  <button name="action" value="mark_sold" class="btn primary" style="padding:6px 10px;font-size:12px">Mark Sold</button>
+                </form>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7">No purchase requests submitted yet.</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <!-- Property Moderation & Sold Status -->
+  <div class="panel">
+    <h2>Property Moderation &amp; Availability</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Property</th><th>Location</th><th>Price</th><th>Approval</th><th>Sale Status</th><th>Action</th></tr>
+        {% for p in properties %}
+          <tr>
+            <td>{{ p.title }}</td>
+            <td>{{ p.city }}</td>
+            <td>₹{{ p.price|floatformat:0|intcomma }}</td>
+            <td>{% if p.is_approved %}Approved{% else %}Pending{% endif %}</td>
+            <td><span class="status-pill {% if p.status == 'Sold' %}status-rejected{% else %}status-accepted{% endif %}">{{ p.status }}</span></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap">
+              {% if not p.is_approved %}
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="approve">
+                  <input type="hidden" name="property_id" value="{{ p.id }}">
+                  <button class="btn primary" style="padding:6px 10px;font-size:12px">Approve</button>
+                </form>
+              {% endif %}
+              {% if p.status != 'Sold' %}
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="mark_sold">
+                  <input type="hidden" name="property_id" value="{{ p.id }}">
+                  <button class="btn outline-btn" style="padding:6px 10px;font-size:12px">Mark Sold</button>
+                </form>
+              {% else %}
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="mark_available">
+                  <input type="hidden" name="property_id" value="{{ p.id }}">
+                  <button class="btn outline-btn" style="padding:6px 10px;font-size:12px">Reopen</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Latest Enquiries</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Name</th><th>Email</th><th>Subject</th><th>Status</th></tr>
+        {% for e in messages_list %}
+          <tr><td>{{ e.name }}</td><td>{{ e.email }}</td><td>{{ e.subject }}</td><td>{{ e.status }}</td></tr>
+        {% empty %}
+          <tr><td colspan="4">No enquiries yet.</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <p><a href="/admin/" class="btn primary">Open Django Admin</a></p>
+</section>
+{% endblock %}

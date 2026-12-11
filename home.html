@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}MyHomeHub | Real Estate Platform{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-content">
+    <p class="eyebrow">YOUR PROPERTY, YOUR FUTURE</p>
+    <h1>Find a Place You'll Love to Call Home.</h1>
+    <p>Explore homes, apartments and commercial spaces across India with a simple property discovery experience.</p>
+    <a class="btn primary" href="/properties/">Explore Properties</a>
+    <a class="btn btn-light-hero" href="/sell/">List Your Property</a>
+  </div>
+</section>
+
+<section class="section">
+  <p class="eyebrow">MYHOMEHUB OVERVIEW</p>
+  <h2>Property discovery made simple</h2>
+  <div class="stats">
+    <div class="stat"><b>{{ total }}</b>Active listings</div>
+    <div class="stat"><b>500+</b>Sample listings ready</div>
+    <div class="stat"><b>8</b>Popular cities</div>
+    <div class="stat"><b>24/7</b>Online access</div>
+  </div>
+</section>
+
+<section class="section">
+  <p class="eyebrow">FEATURED HOMES</p>
+  <h2>Explore selected properties</h2>
+  <div class="property-grid">
+    {% for p in featured %}
+      <article class="property-card">
+        <div class="property-img" style="background-image:url('{{ p.image_url }}')">
+          <div class="badge-group">
+            <span class="badge {% if p.listing_type == 'Rent' %}badge-rent{% endif %}">For {{ p.listing_type }}</span>
+            {% if p.status == 'Sold' %}<span class="badge badge-sold">Sold</span>{% endif %}
+          </div>
+          <button type="button" class="wishlist-icon-btn {% if p.id in wishlist_ids %}saved{% endif %}" data-wishlist="{{ p.id }}" title="Save to Wishlist">
+            {% if p.id in wishlist_ids %}♥{% else %}♡{% endif %}
+          </button>
+        </div>
+        <div class="property-body">
+          <span class="prop-type-tag">{{ p.property_type }}</span>
+          <h3>{{ p.title }}</h3>
+          <div class="price">
+            ₹{{ p.price|floatformat:0|intcomma }}{% if p.listing_type == 'Rent' %}<small>/month</small>{% endif %}
+          </div>
+          <p class="location-line">📍 {{ p.city }}, {{ p.state }}</p>
+          <div class="meta">
+            <span>{{ p.bedrooms }} BHK</span>
+            <span>·</span>
+            <span>{{ p.bathrooms }} Bathrooms</span>
+            <span>·</span>
+            <span>{{ p.area_sqft|intcomma }} sq. ft.</span>
+          </div>
+          <div class="card-actions">
+            <a class="small-btn" href="/properties/{{ p.id }}/">View Details →</a>
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <p>Run <code>python manage.py seed_properties</code> to load demo properties.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

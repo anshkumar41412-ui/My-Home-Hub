@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}My Wishlist | MyHomeHub{% endblock %}
+{% block content %}
+<section class="section">
+  <h1>My Wishlist</h1>
+  <div class="property-grid">
+    {% for item in items %}
+      <article class="property-card">
+        <div class="property-img" style="background-image:url('{{ item.property.image_url }}')">
+          <div class="badge-group">
+            <span class="badge">For {{ item.property.listing_type }}</span>
+            {% if item.property.status == 'Sold' %}<span class="badge badge-sold">Sold</span>{% endif %}
+          </div>
+          <button type="button" class="wishlist-icon-btn saved" data-wishlist="{{ item.property.id }}" title="Remove from Wishlist">♥</button>
+        </div>
+        <div class="property-body">
+          <span class="prop-type-tag">{{ item.property.property_type }}</span>
+          <h3>{{ item.property.title }}</h3>
+          <div class="price">₹{{ item.property.price|floatformat:0|intcomma }}</div>
+          <p class="location-line">📍 {{ item.property.city }}, {{ item.property.state }}</p>
+          <div class="meta">
+            <span>{{ item.property.bedrooms }} BHK</span>
+            <span>·</span>
+            <span>{{ item.property.bathrooms }} Bathrooms</span>
+            <span>·</span>
+            <span>{{ item.property.area_sqft|intcomma }} sq. ft.</span>
+          </div>
+          <a class="small-btn" href="/properties/{{ item.property.id }}/">View Details →</a>
+        </div>
+      </article>
+    {% empty %}
+      <p>No saved properties yet. Browse listings and save your favourites.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

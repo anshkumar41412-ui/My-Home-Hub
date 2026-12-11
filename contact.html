@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Contact MyHomeHub{% endblock %}
+{% block content %}
+<section class="section">
+  <form method="post" action="{% url 'contact' %}" class="form">
+    {% csrf_token %}
+    <h1>Contact MyHomeHub</h1>
+    <p>Send us your question or property enquiry. Our team will receive your message.</p>
+    <input name="name" placeholder="Full name" autocomplete="name" required>
+    <input name="email" type="email" placeholder="Email address" autocomplete="email" required>
+    <input name="phone" type="tel" placeholder="Phone number" autocomplete="tel">
+    <input name="subject" placeholder="Subject">
+    <textarea name="message" placeholder="Your message" rows="5" required></textarea>
+    <button type="submit" class="btn primary">Send Message</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ p.title }} | MyHomeHub{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="two-col">
+    <div>
+      <div style="position:relative">
+        <img src="{{ p.image_url }}" style="width:100%;border-radius:15px;display:block" alt="{{ p.title }}">
+        {% if p.status == 'Sold' %}
+          <span class="badge badge-sold" style="font-size:15px;padding:8px 14px">SOLD OUT</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div>
+      <p class="eyebrow">FOR {{ p.listing_type|upper }} · {{ p.property_type|upper }}</p>
+      <h1>{{ p.title }}</h1>
+      <h2 class="price" style="font-size:28px">
+        ₹{{ p.price|floatformat:0|intcomma }}{% if p.listing_type == 'Rent' %}<small style="font-size:15px">/month</small>{% endif %}
+      </h2>
+      <p><strong>Location:</strong> 📍 {{ p.address }}{% if p.address %}, {% endif %}{{ p.city }}, {{ p.state }}</p>
+      <p><strong>Specifications:</strong> {{ p.bedrooms }} Bedrooms · {{ p.bathrooms }} Bathrooms · {{ p.area_sqft|intcomma }} sq. ft.</p>
+      <p><strong>Availability:</strong>
+        <span class="status-pill {% if p.status == 'Sold' %}status-rejected{% else %}status-accepted{% endif %}">
+          {{ p.status }}
+        </span>
+      </p>
+      <p style="line-height:1.7">{{ p.description }}</p>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+        <button type="button" class="btn {% if in_wishlist %}primary{% else %}outline-btn{% endif %}" data-wishlist="{{ p.id }}">
+          {% if in_wishlist %}♥ Saved in Wishlist{% else %}♡ Save to Wishlist{% endif %}
+        </button>
+
+        {% if p.status == 'Sold' %}
+          <button type="button" class="btn" disabled style="background:#cbd5e1;color:#475569;cursor:not-allowed">Property Sold</button>
+        {% elif user_request %}
+          <a href="/dashboard/" class="btn primary">Request Status: {{ user_request.status }} (View Dashboard)</a>
+        {% else %}
+          <a href="#purchaseBox" class="btn primary">{% if p.listing_type == 'Rent' %}Request to Rent{% else %}Buy Now / Request to Purchase{% endif %}</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col" style="margin-top:40px;align-items:start">
+    <!-- Purchase Request Workflow Box -->
+    <div id="purchaseBox" class="panel" style="margin:0">
+      <p class="eyebrow">DIRECT PURCHASE WORKFLOW</p>
+      <h2>{% if p.listing_type == 'Rent' %}Request to Rent This Property{% else %}Buy Now / Request to Purchase{% endif %}</h2>
+      <p class="muted" style="font-size:13px">Submit your purchase request directly to the property owner/admin. Track approval status in your dashboard. (No online payment gateway required.)</p>
+
+      {% if p.status == 'Sold' %}
+        <div class="alert error">This property has already been marked as <strong>Sold</strong> and is no longer accepting purchase requests.</div>
+      {% elif user_request %}
+        <div class="alert">
+          You have already submitted a purchase request for this property.<br>
+          Current Status: <strong>{{ user_request.status }}</strong> ·
+          <a href="/dashboard/" style="text-decoration:underline;font-weight:700">Check My Dashboard →</a>
+        </div>
+      {% elif user.is_authenticated %}
+        <form method="post" action="/properties/{{ p.id }}/purchase/">
+          {% csrf_token %}
+          <label style="font-size:13px;font-weight:700">Proposed Offer Price (₹)</label>
+          <input type="number" name="offer_price" value="{{ p.price|floatformat:0 }}" required>
+          <label style="font-size:13px;font-weight:700">Contact Phone Number</label>
+          <input type="text" name="phone" placeholder="e.g. +91 9876543210" required>
+          <label style="font-size:13px;font-weight:700">Note for Owner / Admin</label>
+          <textarea name="message" rows="3" placeholder="I would like to proceed with purchasing this property. Please review my request."></textarea>
+          <button type="submit" class="btn primary" style="width:100%;margin-top:10px">Submit Purchase Request</button>
+        </form>
+      {% else %}
+        <div class="alert">
+          Please <a href="/login/" style="text-decoration:underline;font-weight:700">Login</a> or <a href="/register/" style="text-decoration:underline;font-weight:700">Register</a> to submit a purchase request.
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- General Enquiry Box -->
+    <form class="form" id="enquiryForm" style="margin:0;max-width:100%">
+      {% csrf_token %}
+      <p class="eyebrow">HAVE A QUESTION?</p>
+      <h2>Send General Enquiry</h2>
+      <input name="name" placeholder="Your name" value="{{ user.first_name|default:user.username }}" required>
+      <input name="email" type="email" placeholder="Email" value="{{ user.email }}" required>
+      <input name="phone" placeholder="Phone">
+      <textarea name="message" rows="3" placeholder="I am interested in scheduling a visit or learning more." required></textarea>
+      <input type="hidden" name="property_id" value="{{ p.id }}">
+      <button class="btn outline-btn" style="width:100%">Send Enquiry</button>
+      <p id="enquiryResult"></p>
+    </form>
+  </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const enquiryForm = document.querySelector('#enquiryForm');
+  const enquiryResult = document.querySelector('#enquiryResult');
+  if (!enquiryForm || !enquiryResult) return;
+
+  enquiryForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const submitButton = enquiryForm.querySelector('button[type="submit"], button:not([type])');
+    if (submitButton) submitButton.disabled = true;
+    enquiryResult.textContent = 'Submitting enquiry...';
+
+    try {
+      const formData = new FormData(enquiryForm);
+      const payload = Object.fromEntries(formData.entries());
+      const response = await fetch('/api/enquiries/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': formData.get('csrfmiddlewaretoken') || ''
+        },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Unable to submit enquiry. Please try again.');
+      }
+      enquiryResult.textContent = result.message;
+      enquiryForm.reset();
+    } catch (error) {
+      enquiryResult.textContent = error.message || 'Unable to submit enquiry. Please try again.';
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
+});
+</script>
+{% endblock %}

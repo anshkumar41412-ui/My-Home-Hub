@@ -1,0 +1,53 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}MyHomeHub{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <script>
+    if (localStorage.getItem('myhomehub_theme') === 'dark') {
+      document.documentElement.classList.add('dark-mode');
+    }
+  </script>
+</head>
+<body>
+  <header class="header">
+    <a class="logo" href="/"><span>⌂</span> MyHomeHub</a>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/properties/">Properties</a>
+      <a href="/sell/">Sell</a>
+      <a href="/contact/">Contact</a>
+      {% if user.is_authenticated %}
+        <a href="/dashboard/">My Dashboard</a>
+        {% if user.is_staff %}<a href="/administrator/">Admin</a>{% endif %}
+        <a href="/logout/">Logout</a>
+      {% else %}
+        <a href="/login/">Login</a>
+        <a href="/register/">Register</a>
+      {% endif %}
+      <button type="button" id="themeToggle" class="theme-toggle" aria-label="Toggle Light/Dark Theme" title="Switch Theme">🌙 Dark</button>
+    </nav>
+  </header>
+
+  {% if messages %}
+    <section class="section" style="padding-bottom:0">
+      {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}error{% endif %}">{{ message }}</div>
+      {% endfor %}
+    </section>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+
+  <footer>
+    <div>
+      <a class="logo" href="/">⌂ MyHomeHub</a>
+      <p>Find a place you'll love to call home.</p>
+    </div>
+  </footer>
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>
